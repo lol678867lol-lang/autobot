@@ -41,6 +41,8 @@ processResources {
     inputs.property "version", project.version
     // lose Dateien im Hauptordner
     from('.') { include 'fabric.mod.json' }
+    // Baritone in die Mod-Jar einbauen (Jar-in-Jar), damit es nie fehlt
+    from(baritoneJar) { into 'META-INF/jars' }
     from('.') { include 'en_us.json', 'de_de.json'; into 'assets/autobot/lang' }
     filesMatching("fabric.mod.json") {
         expand "version": project.version

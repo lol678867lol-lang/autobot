@@ -17,8 +17,6 @@ remappedSrc/
 .settings/
 bin/
 
-# Baritone-Jar MUSS eingecheckt werden (libs/baritone-api-fabric-1.17.0.jar)
-!libs/*.jar
 
 # OS
 .DS_Store

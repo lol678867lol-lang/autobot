@@ -1,0 +1,74 @@
+name: build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+
+      # Baritone-API-Jar fuer 1.21.11 holen. Es wird der Reihe nach probiert:
+      #  1. deine eigene Repository-Variable BARITONE_JAR_URL (falls gesetzt)
+      #  2. offizielles Baritone-Release
+      #  3. Baritone-Build des Beacon-Projekts (Release-Asset, dann Repo-Datei)
+      # Die erste Datei, die eine gueltige Jar ist, wird benutzt.
+      - name: Baritone-API laden
+        env:
+          CUSTOM_URL: ${{ vars.BARITONE_JAR_URL }}
+        run: |
+          mkdir -p libs
+          TARGET=libs/baritone-api-fabric-1.17.0.jar
+          # Liegt schon eine gueltige Jar im Repository (libs/), wird sie einfach benutzt.
+          if [ -f "$TARGET" ] && [ "$(stat -c%s "$TARGET")" -gt 100000 ] && unzip -tq "$TARGET" >/dev/null 2>&1; then
+            echo "OK: Jar liegt bereits im Repository"
+            ls -l "$TARGET"
+            exit 0
+          fi
+          URLS=()
+          [ -n "$CUSTOM_URL" ] && URLS+=("$CUSTOM_URL")
+          URLS+=("https://github.com/cabaletta/baritone/releases/download/v1.17.0/baritone-api-fabric-1.17.0.jar")
+          URLS+=("https://github.com/hoxhill/beacon-minecraft-controller/releases/download/v0.1.0/baritone-api-fabric-1.17.0.jar")
+          URLS+=("https://raw.githubusercontent.com/hoxhill/beacon-minecraft-controller/main/deliverables/baritone-fabric-1.21.11/baritone-api-fabric-1.17.0.jar")
+          for U in "${URLS[@]}"; do
+            echo "Versuche: $U"
+            rm -f "$TARGET"
+            if curl -fsSL "$U" -o "$TARGET" && unzip -tq "$TARGET" >/dev/null 2>&1; then
+              echo "OK: gueltige Jar von $U"
+              ls -l "$TARGET"
+              sha256sum "$TARGET"
+              exit 0
+            fi
+            echo "  -> nicht nutzbar"
+          done
+          echo "FEHLER: Keine Baritone-Jar gefunden. Setze die Variable BARITONE_JAR_URL auf einen direkten Download-Link."
+          exit 1
+
+      - name: Build
+        run: gradle build --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autobot-jar
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+      - name: Release (bei Tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/libs/autobot-*.jar

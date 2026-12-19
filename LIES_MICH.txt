@@ -1,0 +1,3 @@
+Hier liegt baritone-api-fabric-1.17.0.jar (offizielles Baritone-Release v1.17.0 fuer Minecraft 1.21.11,
+NICHT die "standalone"-Variante). Die Datei muss mit ins GitHub-Repository hochgeladen werden.
+Dieselbe Datei gehoert spaeter auch in deinen .minecraft/mods Ordner.

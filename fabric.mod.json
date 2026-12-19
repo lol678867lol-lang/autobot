@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "autobot",
+  "version": "${version}",
+  "name": "AutoBot",
+  "description": "Automatisierungs-Menue: Schematic-Bau, Automine, Finder, Mobkill und mehr (auf Baritone aufbauend).",
+  "authors": ["du"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.autobot.AutoBotClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

@@ -110,8 +110,8 @@ public class MobKillTask implements Task {
         double cz = net.minecraft.util.Mth.clamp(eye.z, box.minZ, box.maxZ);
         double reach = Math.sqrt((eye.x - cx) * (eye.x - cx) + (eye.y - cy) * (eye.y - cy) + (eye.z - cz) * (eye.z - cz));
 
-        // Zu weit weg oder Baritone hat aufgehoert -> Verfolgung neu starten
-        if (reach > 3.0 && (age % 20 == 0)) {
+        // Nur wenn Baritone gar nichts mehr tut, die Verfolgung neu starten (sonst Weg beibehalten)
+        if (reach > 3.0 && age % 20 == 0 && !Bot.busy()) {
             final LivingEntity t = target;
             Bot.baritone().getFollowProcess().follow(e -> e == t);
         }

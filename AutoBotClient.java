@@ -56,6 +56,7 @@ public class AutoBotClient implements ClientModInitializer {
             // Jedes Teil einzeln absichern: ein Fehler darf das Spiel nie abstuerzen lassen
             try { TaskRunner.tick(); } catch (Throwable t) { error("Aufgabe", t); }
             try { Safety.tick(mc); } catch (Throwable t) { error("Sicherheit", t); }
+            try { AutoRepair.tick(mc); } catch (Throwable t) { error("Auto-Reparatur", t); }
             try { AutoEat.tick(mc); } catch (Throwable t) { error("Auto-Essen", t); }
             try { Status.tick(mc); } catch (Throwable t) { error("Statusleiste", t); }
         }

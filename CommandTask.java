@@ -10,6 +10,7 @@ public class CommandTask implements Task {
     private final String[] commands;
     private final boolean needsPickaxe;
     private final boolean pickupAfter;
+    private final Runnable action; // statt Befehlen: eigener Startcode (z.B. Schematic direkt per API laden)
     private final Pickup pickup = new Pickup(s -> true);
     private Phase phase;
     private int age, idle;
@@ -24,6 +25,20 @@ public class CommandTask implements Task {
         this.needsPickaxe = needsPickaxe;
         this.pickupAfter = pickupAfter;
         this.commands = commands;
+        this.action = null;
+    }
+
+    private CommandTask(String name, boolean needsPickaxe, boolean pickupAfter, Runnable action) {
+        this.name = name;
+        this.needsPickaxe = needsPickaxe;
+        this.pickupAfter = pickupAfter;
+        this.commands = new String[0];
+        this.action = action;
+    }
+
+    /** Aufgabe mit eigenem Startcode statt Baritone-Befehlen. */
+    public static CommandTask of(String name, boolean needsPickaxe, boolean pickupAfter, Runnable action) {
+        return new CommandTask(name, needsPickaxe, pickupAfter, action);
     }
 
     @Override public String name() { return name; }
@@ -35,6 +50,7 @@ public class CommandTask implements Task {
         failed = false;
         phase = Phase.RUN;
         Bot.configure();
+        if (action != null) action.run();
         for (String c : commands) {
             if (!Bot.cmd(c)) Bot.msg("§eBefehl wurde von Baritone nicht angenommen: " + c);
         }

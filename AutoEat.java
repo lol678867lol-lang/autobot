@@ -29,7 +29,7 @@ public final class AutoEat {
             if (eating == 0 || (eating < 36 && !p.isUsingItem())) finish(mc);
             return;
         }
-        if (!enabled || mc.screen != null || p.containerMenu != p.inventoryMenu) return;
+        if (!enabled || AutoRepair.active() || mc.screen != null || p.containerMenu != p.inventoryMenu) return;
         if (cooldown > 0) {
             cooldown--;
             return;

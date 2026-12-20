@@ -46,9 +46,10 @@ public final class Pickup {
             none = 0;
             repath = 0;
             go();
-        } else if (++repath >= 40) {
+        } else if (++repath >= 20) {
             repath = 0;
-            go();
+            // Weg nur neu berechnen, wenn Baritone gar keinen mehr hat - sonst beim gewaehlten Weg bleiben
+            if (!Bot.busy()) go();
         }
         return false;
     }

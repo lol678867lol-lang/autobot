@@ -28,7 +28,7 @@ public final class Safety {
         if (p == null || mc.level == null) return;
 
         // Auto-Totem: immer aktiv (wenn eingeschaltet), solange kein Inventar/Kiste offen ist
-        if (autoTotem && mc.screen == null && p.containerMenu == p.inventoryMenu) {
+        if (autoTotem && !AutoRepair.active() && mc.screen == null && p.containerMenu == p.inventoryMenu) {
             if (totemCooldown > 0) {
                 totemCooldown--;
             } else if (!p.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {

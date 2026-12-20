@@ -12,7 +12,7 @@ import net.minecraft.world.entity.EntityType;
 
 public class MainScreen extends Screen {
     private static final int[] HP_STEPS = {0, 4, 6, 8, 10};
-    private Button logoutButton, totemButton, eatButton, statusButton;
+    private Button logoutButton, totemButton, eatButton, statusButton, repairButton;
 
     public MainScreen() {
         super(Component.literal("AutoBot"));
@@ -69,6 +69,15 @@ public class MainScreen extends Screen {
             b.setMessage(Component.literal(statusText()));
         }).bounds(this.width / 2 + 4, 34 + 7 * 24, 150, 20).build();
         this.addRenderableWidget(statusButton);
+        repairButton = Button.builder(Component.literal(repairText()), b -> {
+            AutoRepair.enabled = !AutoRepair.enabled;
+            b.setMessage(Component.literal(repairText()));
+        }).bounds(this.width / 2 - 154, 34 + 8 * 24, 308, 20).build();
+        this.addRenderableWidget(repairButton);
+    }
+
+    private static String repairText() {
+        return "Auto-Reparatur (XP-Flaschen): " + (AutoRepair.enabled ? "§aAN" : "§cAUS");
     }
 
     private static String eatText() {
@@ -95,7 +104,7 @@ public class MainScreen extends Screen {
         g.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFFFF);
         String cur = TaskRunner.currentName();
         g.drawCenteredString(this.font, cur == null ? "Keine Aufgabe aktiv" : "Aktiv: " + cur,
-                this.width / 2, 34 + 8 * 24 + 4, 0xFFAAAAAA);
+                this.width / 2, 34 + 9 * 24 + 4, 0xFFAAAAAA);
     }
 
     // ---------- Auswahl-Bildschirme ----------

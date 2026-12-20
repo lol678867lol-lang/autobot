@@ -133,13 +133,15 @@ public class SchematicScreen extends Screen {
             Bot.msg("Erst eine Schematic wählen (Dateien in .minecraft/schematics).");
             return;
         }
-        if (selected.contains(" ")) {
-            Bot.msg("Der Dateiname enthält Leerzeichen - bitte umbenennen (z.B. mit _).");
-            return;
-        }
-        BlockPos o = autoOrigin ? this.minecraft.player.blockPosition() : Marks.origin;
-        Task t = new CommandTask("Bauen: " + selected, true,
-                "build " + selected + " " + o.getX() + " " + o.getY() + " " + o.getZ());
+        // Datei direkt an Baritone geben - Leerzeichen und Sonderzeichen im Namen sind dadurch kein Problem
+        final String file = selected;
+        final java.io.File f = FabricLoader.getInstance().getGameDir().resolve("schematics").resolve(file).toFile();
+        final BlockPos o = autoOrigin ? this.minecraft.player.blockPosition() : Marks.origin;
+        Task t = CommandTask.of("Bauen: " + file, true, true, () -> {
+            if (!Bot.baritone().getBuilderProcess().build(file, f, o)) {
+                Bot.msg("§cSchematic konnte nicht geladen werden: " + file);
+            }
+        });
         if (queue) TaskRunner.enqueue(t); else TaskRunner.run(t);
         this.minecraft.setScreen(null);
     }

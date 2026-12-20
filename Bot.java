@@ -41,6 +41,8 @@ public final class Bot {
         s.autoTool.value = true;         // immer das passende Werkzeug waehlen
         s.mineScanDroppedItems.value = true; // abgebaute Items aufsammeln
         s.followRadius.value = 1;        // bei Mobkill direkt an den Mob heranlaufen
+        s.mineGoalUpdateInterval.value = 40;      // Ziel seltener neu waehlen -> nicht staendig zwischen Bloecken wechseln
+        s.cancelOnGoalInvalidation.value = false; // einmal gewaehlten Weg zu Ende gehen
     }
 
     public static boolean busy() {

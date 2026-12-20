@@ -16,7 +16,7 @@ import net.minecraft.world.phys.HitResult;
 import org.lwjgl.glfw.GLFW;
 
 public class AutoBotClient implements ClientModInitializer {
-    public static KeyMapping MENU, MARK, STOP;
+    public static KeyMapping MENU, MARK, STOP, PAUSE;
 
     @Override
     public void onInitializeClient() {
@@ -27,6 +27,9 @@ public class AutoBotClient implements ClientModInitializer {
                 new KeyMapping("key.autobot.mark", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
         STOP = KeyBindingHelper.registerKeyBinding(
                 new KeyMapping("key.autobot.stop", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, category));
+
+        PAUSE = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.autobot.pause", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_P, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(AutoBotClient::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> TaskRunner.reset());
@@ -46,10 +49,25 @@ public class AutoBotClient implements ClientModInitializer {
                 Bot.msg("Alles gestoppt.");
             }
         }
-        if (mc.player != null && mc.level != null) {
-            TaskRunner.tick();
-            Safety.tick(mc);
+        while (PAUSE.consumeClick()) {
+            if (mc.player != null && mc.screen == null) TaskRunner.togglePause();
         }
+        if (mc.player != null && mc.level != null) {
+            // Jedes Teil einzeln absichern: ein Fehler darf das Spiel nie abstuerzen lassen
+            try { TaskRunner.tick(); } catch (Throwable t) { error("Aufgabe", t); }
+            try { Safety.tick(mc); } catch (Throwable t) { error("Sicherheit", t); }
+            try { AutoEat.tick(mc); } catch (Throwable t) { error("Auto-Essen", t); }
+            try { Status.tick(mc); } catch (Throwable t) { error("Statusleiste", t); }
+        }
+    }
+
+    private static int errorCooldown;
+
+    private static void error(String part, Throwable t) {
+        if (errorCooldown-- > 0) return;
+        errorCooldown = 200;
+        Bot.msg("§cFehler (" + part + "): " + t);
+        t.printStackTrace();
     }
 
     /** Mit Stick in der Hand: Schematic-Ursprung setzen. Sonst: Abbau-Bereich Pos1/Pos2 markieren. */

@@ -2,17 +2,27 @@ package de.autobot;
 
 import net.minecraft.client.Minecraft;
 
-/** Aufgabe, die aus einem oder mehreren Baritone-Befehlen besteht. */
+/** Aufgabe, die aus einem oder mehreren Baritone-Befehlen besteht. Sammelt danach optional alle Drops auf. */
 public class CommandTask implements Task {
+    private enum Phase { RUN, PICKUP, DONE }
+
     private final String name;
     private final String[] commands;
     private final boolean needsPickaxe;
+    private final boolean pickupAfter;
+    private final Pickup pickup = new Pickup(s -> true);
+    private Phase phase;
     private int age, idle;
     private boolean failed;
 
     public CommandTask(String name, boolean needsPickaxe, String... commands) {
+        this(name, needsPickaxe, true, commands);
+    }
+
+    public CommandTask(String name, boolean needsPickaxe, boolean pickupAfter, String... commands) {
         this.name = name;
         this.needsPickaxe = needsPickaxe;
+        this.pickupAfter = pickupAfter;
         this.commands = commands;
     }
 
@@ -23,25 +33,46 @@ public class CommandTask implements Task {
         age = 0;
         idle = 0;
         failed = false;
+        phase = Phase.RUN;
         Bot.configure();
         for (String c : commands) {
-            Bot.cmd(c);
+            if (!Bot.cmd(c)) Bot.msg("§eBefehl wurde von Baritone nicht angenommen: " + c);
         }
     }
 
     @Override
     public void tick() {
+        var mc = Minecraft.getInstance();
+        if (phase == Phase.PICKUP) {
+            if (pickup.tick(mc)) {
+                pickup.stop();
+                phase = Phase.DONE;
+            }
+            return;
+        }
+        if (phase == Phase.DONE) return;
+
         age++;
         if (age > 40 && !Bot.busy()) idle++; else idle = 0;
-        var p = Minecraft.getInstance().player;
+        var p = mc.player;
         if (needsPickaxe && p != null && age % 20 == 0 && !Safety.hasUsablePickaxe(p)) {
             Bot.msg("Keine Spitzhacke mit mehr als 5% Haltbarkeit übrig - gestoppt, damit nichts kaputtgeht.");
             failed = true;
             Bot.cmd("cancel");
+            return;
+        }
+        if (idle >= 20) {
+            if (pickupAfter) {
+                Bot.msg("Sammle liegengebliebene Items auf...");
+                pickup.start();
+                phase = Phase.PICKUP;
+            } else {
+                phase = Phase.DONE;
+            }
         }
     }
 
-    @Override public boolean done() { return failed || idle >= 20; }
+    @Override public boolean done() { return failed || phase == Phase.DONE; }
 
     @Override public void stop() { Bot.cmd("cancel"); }
 }

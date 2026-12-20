@@ -2,5 +2,6 @@
   "key.category.autobot.main": "AutoBot",
   "key.autobot.menu": "AutoBot-Menü öffnen",
   "key.autobot.mark": "Block markieren (Abbau-Bereich / Schematic-Ursprung mit Stick)",
-  "key.autobot.stop": "Alle AutoBot-Aufgaben stoppen"
+  "key.autobot.stop": "Alle AutoBot-Aufgaben stoppen",
+  "key.autobot.pause": "Alle AutoBot-Aufgaben pausieren / fortsetzen"
 }

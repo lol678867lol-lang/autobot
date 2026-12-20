@@ -10,36 +10,44 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Auto-Logout bei Lebensgefahr (nur ohne Totem), Totem-Nachladen und Werkzeugschutz. */
+/** Auto-Totem (immer aktiv, abschaltbar), Auto-Logout bei Lebensgefahr (nur ohne Totem) und Werkzeugschutz. */
 public final class Safety {
     /** Logout-Schwelle in Lebenspunkten (2 = 1 Herz). 0 = aus. */
     public static int logoutHp = 6;
+    /** Totem automatisch in die Zweithand legen - laeuft immer, nicht nur bei Aufgaben. */
+    public static boolean autoTotem = true;
     private static final double MIN_DURABILITY = 0.05; // 5 %
 
-    private static int ticks, equipAttempts;
+    private static int ticks, totemCooldown;
     private static boolean loggingOut;
 
     private Safety() {}
 
     public static void tick(Minecraft mc) {
         LocalPlayer p = mc.player;
-        if (p == null || mc.level == null || !TaskRunner.isRunning()) {
-            equipAttempts = 0;
+        if (p == null || mc.level == null) return;
+
+        // Auto-Totem: immer aktiv (wenn eingeschaltet), solange kein Inventar/Kiste offen ist
+        if (autoTotem && mc.screen == null && p.containerMenu == p.inventoryMenu) {
+            if (totemCooldown > 0) {
+                totemCooldown--;
+            } else if (!p.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
+                totemCooldown = tryEquipTotem(mc, p) ? 10 : 40;
+            }
+        }
+
+        if (!TaskRunner.isRunning()) {
             loggingOut = false;
             return;
         }
         ticks++;
-        if (hasTotemInHand(p)) equipAttempts = 0;
-        if (ticks % 20 == 0) {
-            updateItemSaver(p);
-            if (!hasTotemInHand(p)) tryEquipTotem(mc, p);
-        }
+        if (ticks % 20 == 0) updateItemSaver(p);
         if (logoutHp <= 0 || loggingOut) return;
 
         float hp = p.getHealth() + p.getAbsorptionAmount();
         if (hp > logoutHp) return;
         if (hasTotemInHand(p)) return;       // Totem rettet uns
-        if (tryEquipTotem(mc, p)) return;    // Totem wird gerade in die Hand geholt
+        if (autoTotem && tryEquipTotem(mc, p)) return; // Totem wird gerade in die Hand geholt
 
         loggingOut = true;
         Bot.msg("Lebensgefahr und kein Totem - Auto-Logout!");
@@ -55,15 +63,14 @@ public final class Safety {
         return p.getOffhandItem().is(Items.TOTEM_OF_UNDYING) || p.getMainHandItem().is(Items.TOTEM_OF_UNDYING);
     }
 
-    /** Holt ein Totem aus dem Inventar in die Zweithand. true = Versuch laeuft/ist erfolgt. */
+    /** Holt ein Totem aus dem Inventar in die Zweithand. true = Versuch wurde gemacht. */
     private static boolean tryEquipTotem(Minecraft mc, LocalPlayer p) {
-        if (mc.gameMode == null || equipAttempts >= 4) return false;
+        if (mc.gameMode == null) return false;
         Inventory inv = p.getInventory();
         for (int i = 0; i < 36; i++) {
             if (inv.getItem(i).is(Items.TOTEM_OF_UNDYING)) {
                 int menuSlot = i < 9 ? 36 + i : i; // Hotbar liegt im Menue bei 36-44
                 mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId, menuSlot, 40, ClickType.SWAP, p);
-                equipAttempts++;
                 return true;
             }
         }

@@ -20,7 +20,8 @@ public class SchematicScreen extends Screen {
     private final Map<Button, String> fileButtons = new LinkedHashMap<>();
     private String selected;
     private int page, pages = 1, perPage, stepIdx;
-    private Button stepButton;
+    private Button stepButton, originButton;
+    private static boolean autoOrigin = true;
 
     public SchematicScreen(Screen parent) {
         super(Component.literal("Schematic bauen"));
@@ -44,9 +45,12 @@ public class SchematicScreen extends Screen {
             this.addRenderableWidget(Button.builder(Component.literal(labels[i]), b -> shift(axis, dir))
                     .bounds(cx - 138 + i * 46, y, 42, 20).build());
         }
-        this.addRenderableWidget(Button.builder(Component.literal("Ursprung = meine Position"), b -> {
-            Marks.origin = this.minecraft.player.blockPosition();
-        }).bounds(cx - 138, y + 24, 180, 20).build());
+        originButton = Button.builder(Component.literal(originText()), b -> {
+            autoOrigin = !autoOrigin;
+            if (!autoOrigin) Marks.origin = this.minecraft.player.blockPosition();
+            b.setMessage(Component.literal(originText()));
+        }).bounds(cx - 138, y + 24, 180, 20).build();
+        this.addRenderableWidget(originButton);
         stepButton = Button.builder(Component.literal("Schritt: " + STEPS[stepIdx]), b -> {
             stepIdx = (stepIdx + 1) % STEPS.length;
             b.setMessage(Component.literal("Schritt: " + STEPS[stepIdx]));
@@ -106,7 +110,15 @@ public class SchematicScreen extends Screen {
         return (name.equals(selected) ? "§a[x] " : "§7[ ] §f") + name;
     }
 
+    private static String originText() {
+        return autoOrigin ? "Ursprung: §aAUTO (meine Position)" : "Ursprung: manuell";
+    }
+
     private void shift(int axis, int dir) {
+        if (autoOrigin) {
+            autoOrigin = false;
+            if (originButton != null) originButton.setMessage(Component.literal(originText()));
+        }
         BlockPos o = Marks.origin;
         int d = dir * STEPS[stepIdx];
         Marks.origin = switch (axis) {
@@ -125,7 +137,7 @@ public class SchematicScreen extends Screen {
             Bot.msg("Der Dateiname enthält Leerzeichen - bitte umbenennen (z.B. mit _).");
             return;
         }
-        BlockPos o = Marks.origin;
+        BlockPos o = autoOrigin ? this.minecraft.player.blockPosition() : Marks.origin;
         Task t = new CommandTask("Bauen: " + selected, true,
                 "build " + selected + " " + o.getX() + " " + o.getY() + " " + o.getZ());
         if (queue) TaskRunner.enqueue(t); else TaskRunner.run(t);
@@ -142,8 +154,10 @@ public class SchematicScreen extends Screen {
         if (files.isEmpty()) {
             g.drawCenteredString(this.font, "Keine Dateien in .minecraft/schematics (.litematic/.schem/.nbt)", cx, 50, 0xFFFF5555);
         }
-        g.drawCenteredString(this.font, "Ursprung: " + Marks.fmt(Marks.origin)
-                + "   (Stick in die Hand + Taste G = auf Block setzen)", cx, this.height - 118, 0xFFAAAAAA);
+        g.drawCenteredString(this.font, autoOrigin
+                ? "Ursprung: automatisch deine Position beim Start - nur Schematic wählen und Start drücken"
+                : "Ursprung: " + Marks.fmt(Marks.origin) + "   (Stick in die Hand + Taste G = auf Block setzen)",
+                cx, this.height - 118, 0xFFAAAAAA);
         g.drawCenteredString(this.font, "Seite " + (page + 1) + "/" + pages, cx, 32 + perPage * 22 + 6, 0xFFAAAAAA);
     }
 }

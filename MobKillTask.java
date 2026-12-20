@@ -19,7 +19,8 @@ public class MobKillTask implements Task {
     private final String label;
     private LivingEntity target;
     private int kills, age;
-    private boolean announcedNone;
+    private boolean announcedNone, looting;
+    private final Pickup loot = new Pickup(st -> true);
 
     public MobKillTask(String label, Set<EntityType<?>> types, int count) {
         this.label = label;
@@ -35,6 +36,7 @@ public class MobKillTask implements Task {
         age = 0;
         target = null;
         announcedNone = false;
+        looting = false;
         Bot.configure();
     }
 
@@ -53,11 +55,26 @@ public class MobKillTask implements Task {
         if (p == null || mc.level == null || mc.gameMode == null) return;
         age++;
 
+        // Nach einem Kill erst die Drops einsammeln, dann naechster Mob
+        if (looting) {
+            if (loot.tick(mc)) {
+                loot.stop();
+                looting = false;
+            }
+            return;
+        }
         if (target != null && (!target.isAlive() || target.isRemoved())) {
             kills++;
             target = null;
             Bot.msg("Kills: " + kills + (count > 0 ? "/" + count : ""));
+            if (!done()) {
+                loot.start();
+                looting = true;
+                return;
+            }
         }
+        // Mob zu weit weggelaufen -> neues Ziel suchen
+        if (target != null && p.distanceTo(target) > 40) target = null;
         if (done()) return;
 
         if (target == null) {
@@ -85,12 +102,24 @@ public class MobKillTask implements Task {
             Bot.baritone().getFollowProcess().follow(e -> e == t);
         }
 
-        double dist = p.distanceTo(target);
-        if (dist < 3.2) {
+        // Abstand von den Augen bis zur naechsten Stelle der Hitbox (so rechnet auch das Spiel)
+        Vec3 eye = p.getEyePosition();
+        var box = target.getBoundingBox();
+        double cx = net.minecraft.util.Mth.clamp(eye.x, box.minX, box.maxX);
+        double cy = net.minecraft.util.Mth.clamp(eye.y, box.minY, box.maxY);
+        double cz = net.minecraft.util.Mth.clamp(eye.z, box.minZ, box.maxZ);
+        double reach = Math.sqrt((eye.x - cx) * (eye.x - cx) + (eye.y - cy) * (eye.y - cy) + (eye.z - cz) * (eye.z - cz));
+
+        // Zu weit weg oder Baritone hat aufgehoert -> Verfolgung neu starten
+        if (reach > 3.0 && (age % 20 == 0)) {
+            final LivingEntity t = target;
+            Bot.baritone().getFollowProcess().follow(e -> e == t);
+        }
+        if (reach <= 2.9) {
             selectBestSword(p);
             Vec3 aim = target.position().add(0, target.getBbHeight() * 0.6, 0);
             boolean aligned = smoothLook(p, aim);
-            if (aligned && p.getAttackStrengthScale(0.5f) >= 1.0f) {
+            if ((aligned || reach < 1.5) && p.getAttackStrengthScale(0.5f) >= 1.0f) {
                 mc.gameMode.attack(p, target);
                 p.swing(InteractionHand.MAIN_HAND);
             }
@@ -126,6 +155,6 @@ public class MobKillTask implements Task {
         float max = 12f;
         p.setYRot(p.getYRot() + net.minecraft.util.Mth.clamp(dYaw, -max, max));
         p.setXRot(net.minecraft.util.Mth.clamp(p.getXRot() + net.minecraft.util.Mth.clamp(dPitch, -max, max), -90f, 90f));
-        return Math.abs(dYaw) < 15f && Math.abs(dPitch) < 15f;
+        return Math.abs(dYaw) < 25f && Math.abs(dPitch) < 25f;
     }
 }

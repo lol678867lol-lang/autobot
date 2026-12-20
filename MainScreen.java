@@ -12,7 +12,7 @@ import net.minecraft.world.entity.EntityType;
 
 public class MainScreen extends Screen {
     private static final int[] HP_STEPS = {0, 4, 6, 8, 10};
-    private Button logoutButton;
+    private Button logoutButton, totemButton, eatButton, statusButton;
 
     public MainScreen() {
         super(Component.literal("AutoBot"));
@@ -36,12 +36,18 @@ public class MainScreen extends Screen {
         add(0, 2, "Blockfarm (Block suchen)", () -> minecraft.setScreen(farmScreen()));
         add(1, 2, "Mobkill", () -> minecraft.setScreen(mobScreen()));
         add(0, 3, "Basefinder", () -> {
-            TaskRunner.run(new FinderTask("Base", Detectors::baseWeight, 8));
+            TaskRunner.run(new FinderTask("Base", Detectors::baseWeight, 8, false));
             minecraft.setScreen(null);
         });
         add(1, 3, "Structurefinder", () -> minecraft.setScreen(structureScreen()));
-        add(0, 4, "Warteschlange", () -> minecraft.setScreen(new QueueScreen(this)));
-        add(1, 4, "§cSTOP", () -> {
+        add(0, 4, "Spawner sammeln", () -> minecraft.setScreen(spawnerScreen()));
+        add(1, 4, "Warteschlange", () -> minecraft.setScreen(new QueueScreen(this)));
+        totemButton = Button.builder(Component.literal(totemText()), b -> {
+            Safety.autoTotem = !Safety.autoTotem;
+            b.setMessage(Component.literal(totemText()));
+        }).bounds(this.width / 2 - 154, 34 + 5 * 24, 150, 20).build();
+        this.addRenderableWidget(totemButton);
+        add(1, 5, "§cSTOP (Taste K)", () -> {
             TaskRunner.stopAll();
             Bot.cmd("cancel");
             Bot.msg("Alles gestoppt.");
@@ -51,8 +57,30 @@ public class MainScreen extends Screen {
             for (int i = 0; i < HP_STEPS.length; i++) if (HP_STEPS[i] == Safety.logoutHp) idx = i;
             Safety.logoutHp = HP_STEPS[(idx + 1) % HP_STEPS.length];
             b.setMessage(Component.literal(logoutText()));
-        }).bounds(this.width / 2 - 154, 34 + 5 * 24, 308, 20).build();
+        }).bounds(this.width / 2 - 154, 34 + 6 * 24, 308, 20).build();
         this.addRenderableWidget(logoutButton);
+        eatButton = Button.builder(Component.literal(eatText()), b -> {
+            AutoEat.enabled = !AutoEat.enabled;
+            b.setMessage(Component.literal(eatText()));
+        }).bounds(this.width / 2 - 154, 34 + 7 * 24, 150, 20).build();
+        this.addRenderableWidget(eatButton);
+        statusButton = Button.builder(Component.literal(statusText()), b -> {
+            Status.enabled = !Status.enabled;
+            b.setMessage(Component.literal(statusText()));
+        }).bounds(this.width / 2 + 4, 34 + 7 * 24, 150, 20).build();
+        this.addRenderableWidget(statusButton);
+    }
+
+    private static String eatText() {
+        return "Auto-Essen: " + (AutoEat.enabled ? "§aAN" : "§cAUS");
+    }
+
+    private static String statusText() {
+        return "Statusleiste: " + (Status.enabled ? "§aAN" : "§cAUS");
+    }
+
+    private static String totemText() {
+        return "Auto-Totem: " + (Safety.autoTotem ? "§aAN" : "§cAUS");
     }
 
     private static String logoutText() {
@@ -67,7 +95,7 @@ public class MainScreen extends Screen {
         g.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFFFF);
         String cur = TaskRunner.currentName();
         g.drawCenteredString(this.font, cur == null ? "Keine Aufgabe aktiv" : "Aktiv: " + cur,
-                this.width / 2, 34 + 6 * 24 + 4, 0xFFAAAAAA);
+                this.width / 2, 34 + 8 * 24 + 4, 0xFFAAAAAA);
     }
 
     // ---------- Auswahl-Bildschirme ----------
@@ -106,16 +134,47 @@ public class MainScreen extends Screen {
 
     private Screen farmScreen() {
         List<PickScreen.Option> o = new ArrayList<>();
+        List<String> ores = new ArrayList<>();
+        List<String> logs = new ArrayList<>();
         for (var key : net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet()) {
             String path = key.getPath();
             if (key.getNamespace().equals("minecraft") && !path.contains("air")) {
                 o.add(new PickScreen.Option(path, path));
+                if (path.endsWith("_ore") || path.equals("ancient_debris")) ores.add(path);
+                if ((path.endsWith("_log") || path.endsWith("_stem")) && !path.startsWith("stripped_")) logs.add(path);
             }
         }
         o.sort((a, b) -> a.id().compareTo(b.id()));
-        return new PickScreen(this, "Blockfarm - Block suchen & wählen", o, false, true, true, 64, r -> {
-            String cmd = "mine " + (r.count() > 0 ? r.count() + " " : "") + r.ids().get(0);
-            return new CommandTask("Blockfarm " + r.ids().get(0), false, cmd);
+        o.add(0, new PickScreen.Option("#logs", "§6>> ALLE Holzarten (Logs)"));
+        o.add(0, new PickScreen.Option("#ores", "§6>> ALLE Erze"));
+        return new PickScreen(this, "Blockfarm - mehrere Blöcke wählen (Suche oben)", o, true, true, true, 64, r -> {
+            List<String> blocks = new ArrayList<>();
+            for (String id : r.ids()) {
+                if (id.equals("#ores")) blocks.addAll(ores);
+                else if (id.equals("#logs")) blocks.addAll(logs);
+                else blocks.add(id);
+            }
+            String cmd = "mine " + (r.count() > 0 ? r.count() + " " : "") + String.join(" ", blocks);
+            return new CommandTask("Blockfarm (" + blocks.size() + " Block-Typen)", false, cmd);
+        });
+    }
+
+    private Screen spawnerScreen() {
+        List<PickScreen.Option> o = List.of(
+                new PickScreen.Option("all", "ALLE Spawner"),
+                new PickScreen.Option("zombie", "Zombie-Spawner"),
+                new PickScreen.Option("skeleton", "Skelett-Spawner"),
+                new PickScreen.Option("spider", "Spinnen-Spawner"),
+                new PickScreen.Option("cave_spider", "Höhlenspinnen-Spawner"),
+                new PickScreen.Option("blaze", "Blaze-Spawner"),
+                new PickScreen.Option("silverfish", "Silberfisch-Spawner"),
+                new PickScreen.Option("magma_cube", "Magmawürfel-Spawner"),
+                new PickScreen.Option("slime", "Schleim-Spawner"));
+        return new PickScreen(this, "Spawner sammeln - Typ wählen (Silk Touch nötig)", o, true, false, true, 0, r -> {
+            Set<String> types = new java.util.LinkedHashSet<>(r.ids());
+            boolean all = types.contains("all");
+            if (all) types.clear();
+            return new SpawnerTask(all ? "alle" : String.join("/", types), types, r.count());
         });
     }
 
@@ -149,7 +208,7 @@ public class MainScreen extends Screen {
         return new PickScreen(this, "Structurefinder - Struktur wählen", o, false, false, false, 0, r -> {
             Detectors.Structure st = Detectors.STRUCTURES.stream()
                     .filter(s -> s.name().equals(r.ids().get(0))).findFirst().orElseThrow();
-            return new FinderTask(st.name(), s -> st.blocks().contains(s.getBlock()) ? 1 : 0, st.min());
+            return new FinderTask(st.name(), s -> st.blocks().contains(s.getBlock()) ? 1 : 0, st.min(), st.mine());
         });
     }
 }

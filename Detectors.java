@@ -12,20 +12,20 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class Detectors {
     private Detectors() {}
 
-    public record Structure(String name, Set<Block> blocks, int min) {}
+    public record Structure(String name, Set<Block> blocks, int min, boolean mine) {}
 
     public static final List<Structure> STRUCTURES = List.of(
-            new Structure("Spawner / Dungeon", Set.of(Blocks.SPAWNER), 1),
-            new Structure("Dorf (Glocke)", Set.of(Blocks.BELL), 1),
-            new Structure("Festung / Stronghold", Set.of(Blocks.END_PORTAL_FRAME), 1),
-            new Structure("Nether-Festung", Set.of(Blocks.NETHER_BRICK_FENCE), 6),
-            new Structure("Bastion", Set.of(Blocks.GILDED_BLACKSTONE), 2),
-            new Structure("Ancient City", Set.of(Blocks.SCULK_SHRIEKER, Blocks.REINFORCED_DEEPSLATE), 1),
-            new Structure("Trial Chamber", Set.of(Blocks.TRIAL_SPAWNER, Blocks.VAULT), 1),
-            new Structure("Mineshaft", Set.of(Blocks.RAIL, Blocks.COBWEB), 20),
-            new Structure("Ozeanmonument", Set.of(Blocks.PRISMARINE_BRICKS, Blocks.SEA_LANTERN), 30),
-            new Structure("Ruined Portal", Set.of(Blocks.CRYING_OBSIDIAN), 1),
-            new Structure("Archäologie-Fundort", Set.of(Blocks.SUSPICIOUS_SAND, Blocks.SUSPICIOUS_GRAVEL), 1)
+            new Structure("Spawner / Dungeon", Set.of(Blocks.SPAWNER), 1, true),
+            new Structure("Dorf (Glocke)", Set.of(Blocks.BELL), 1, false),
+            new Structure("Festung / Stronghold", Set.of(Blocks.END_PORTAL_FRAME), 1, false),
+            new Structure("Nether-Festung", Set.of(Blocks.NETHER_BRICK_FENCE), 6, false),
+            new Structure("Bastion", Set.of(Blocks.GILDED_BLACKSTONE), 2, false),
+            new Structure("Ancient City", Set.of(Blocks.SCULK_SHRIEKER, Blocks.REINFORCED_DEEPSLATE), 1, false),
+            new Structure("Trial Chamber", Set.of(Blocks.TRIAL_SPAWNER, Blocks.VAULT), 1, false),
+            new Structure("Mineshaft", Set.of(Blocks.RAIL, Blocks.COBWEB), 20, false),
+            new Structure("Ozeanmonument", Set.of(Blocks.PRISMARINE_BRICKS, Blocks.SEA_LANTERN), 30, false),
+            new Structure("Ruined Portal", Set.of(Blocks.CRYING_OBSIDIAN), 1, false),
+            new Structure("Archäologie-Fundort", Set.of(Blocks.SUSPICIOUS_SAND, Blocks.SUSPICIOUS_GRAVEL), 1, false)
     );
 
     /** Gewicht eines Blocks fuer "ist das eine Spielerbase?". Dorf-Glocke zieht stark ab. */

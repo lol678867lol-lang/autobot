@@ -2,5 +2,6 @@
   "key.category.autobot.main": "AutoBot",
   "key.autobot.menu": "Open AutoBot menu",
   "key.autobot.mark": "Mark block (dig area / schematic origin with stick)",
-  "key.autobot.stop": "Stop all AutoBot tasks"
+  "key.autobot.stop": "Stop all AutoBot tasks",
+  "key.autobot.pause": "Pause / resume AutoBot task"
 }

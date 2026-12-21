@@ -31,6 +31,7 @@ public class AutoBotClient implements ClientModInitializer {
         PAUSE = KeyBindingHelper.registerKeyBinding(
                 new KeyMapping("key.autobot.pause", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_P, category));
 
+        de.autobot.ui.Persist.load();
         ClientTickEvents.END_CLIENT_TICK.register(AutoBotClient::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> TaskRunner.reset());
     }
@@ -57,6 +58,8 @@ public class AutoBotClient implements ClientModInitializer {
             try { TaskRunner.tick(); } catch (Throwable t) { error("Aufgabe", t); }
             try { Safety.tick(mc); } catch (Throwable t) { error("Sicherheit", t); }
             try { AutoRepair.tick(mc); } catch (Throwable t) { error("Auto-Reparatur", t); }
+            try { AutoBreak.tick(mc); } catch (Throwable t) { error("Auto-Brechen", t); }
+            try { Defense.tick(mc); } catch (Throwable t) { error("Auto-Verteidigung", t); }
             try { AutoEat.tick(mc); } catch (Throwable t) { error("Auto-Essen", t); }
             try { Status.tick(mc); } catch (Throwable t) { error("Statusleiste", t); }
         }

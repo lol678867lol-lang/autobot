@@ -26,7 +26,9 @@ public final class Status {
         }
         if (p.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) totems++;
         String queue = TaskRunner.queueNames().isEmpty() ? "" : "  | Queue: " + TaskRunner.queueNames().size();
+        String detail = TaskRunner.currentDetail();
         String txt = (TaskRunner.isPaused() ? "§e[PAUSE] " : "§a[AutoBot] ") + "§f" + cur
+                + (detail == null ? "" : " §7> §f" + detail)
                 + "  §7| Totems: " + totems + queue;
         p.displayClientMessage(Component.literal(txt), true);
     }

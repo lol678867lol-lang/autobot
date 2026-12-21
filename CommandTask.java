@@ -10,6 +10,7 @@ public class CommandTask implements Task {
     private final String[] commands;
     private final boolean needsPickaxe;
     private final boolean pickupAfter;
+    private Runnable check;   // wird einmal kurz nach dem Start ausgefuehrt (Diagnose)
     private final Runnable action; // statt Befehlen: eigener Startcode (z.B. Schematic direkt per API laden)
     private final Pickup pickup = new Pickup(s -> true);
     private Phase phase;
@@ -34,6 +35,12 @@ public class CommandTask implements Task {
         this.pickupAfter = pickupAfter;
         this.commands = new String[0];
         this.action = action;
+    }
+
+    /** Fuehrt kurz nach dem Start einmal eine Pruefung aus (z.B. ob Baritone wirklich arbeitet). */
+    public CommandTask withCheck(Runnable r) {
+        this.check = r;
+        return this;
     }
 
     /** Aufgabe mit eigenem Startcode statt Baritone-Befehlen. */
@@ -69,6 +76,7 @@ public class CommandTask implements Task {
         if (phase == Phase.DONE) return;
 
         age++;
+        if (age == 30 && check != null) check.run();
         if (age > 40 && !Bot.busy()) idle++; else idle = 0;
         var p = mc.player;
         if (needsPickaxe && p != null && age % 20 == 0 && !Safety.hasUsablePickaxe(p)) {

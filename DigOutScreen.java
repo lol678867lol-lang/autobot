@@ -38,7 +38,7 @@ public class DigOutScreen extends Screen {
 
     private void go(boolean queue) {
         if (Marks.pos1 == null || Marks.pos2 == null) {
-            Bot.msg("Erst Pos1 und Pos2 setzen (Taste G auf Blöcke zielen).");
+            Bot.msg("Erst Pos1 und Pos2 setzen (Taste " + Keys.mark() + " auf Blöcke zielen).");
             return;
         }
         var a = Marks.pos1;
@@ -59,7 +59,7 @@ public class DigOutScreen extends Screen {
         super.render(g, mx, my, dt);
         int cx = this.width / 2;
         g.drawCenteredString(this.font, this.title, cx, 12, 0xFFFFFFFF);
-        g.drawCenteredString(this.font, "Menü schließen, auf Block zielen, Taste G drücken (1. = Pos1, 2. = Pos2)", cx, 32, 0xFFAAAAAA);
+        g.drawCenteredString(this.font, "Menü schließen, auf Block zielen, Taste " + Keys.mark() + " drücken (1. = Pos1, 2. = Pos2)", cx, 32, 0xFFAAAAAA);
         g.drawCenteredString(this.font, "Pos1: " + Marks.fmt(Marks.pos1) + "   Pos2: " + Marks.fmt(Marks.pos2), cx, 114, 0xFFFFFFFF);
     }
 }

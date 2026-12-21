@@ -23,7 +23,11 @@ public class PickScreen extends Screen {
     private final List<Option> all;
     private final boolean multi, searchable, showCount;
     private final Function<Result, Task> factory;
-    private final Set<String> selected = new LinkedHashSet<>();
+    // Auswahl und Anzahl bleiben pro Menue erhalten - auch nach Stopp, Start oder erneutem Oeffnen
+    static final Map<String, Set<String>> MEMORY = new HashMap<>();
+    static final Map<String, Integer> COUNT_MEMORY = new HashMap<>();
+    private final String memKey;
+    private final Set<String> selected;
     private final Map<Button, Option> listButtons = new LinkedHashMap<>();
     private int countIdx = 6;
     private int page;
@@ -34,6 +38,8 @@ public class PickScreen extends Screen {
     public PickScreen(Screen parent, String title, List<Option> options, boolean multi,
                       boolean searchable, boolean showCount, int defaultCount, Function<Result, Task> factory) {
         super(Component.literal(title));
+        this.memKey = title;
+        this.selected = MEMORY.computeIfAbsent(title, k -> new LinkedHashSet<>());
         this.parent = parent;
         this.all = options;
         this.multi = multi;
@@ -41,6 +47,8 @@ public class PickScreen extends Screen {
         this.showCount = showCount;
         this.factory = factory;
         for (int i = 0; i < COUNTS.length; i++) if (COUNTS[i] == defaultCount) countIdx = i;
+        Integer savedCount = COUNT_MEMORY.get(title);
+        if (savedCount != null) countIdx = savedCount;
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -75,6 +83,8 @@ public class PickScreen extends Screen {
         if (showCount) {
             countButton = Button.builder(Component.literal(countText()), b -> {
                 countIdx = (countIdx + 1) % COUNTS.length;
+                COUNT_MEMORY.put(memKey, countIdx);
+                Persist.save();
                 b.setMessage(Component.literal(countText()));
             }).bounds(x, y2, 80, 20).build();
             this.addRenderableWidget(countButton);
@@ -110,8 +120,14 @@ public class PickScreen extends Screen {
             Option o = list.get(i);
             int y = listTop + (i - from) * 22;
             Button b = Button.builder(Component.literal(label(o)), btn -> {
-                if (!multi) selected.clear();
-                if (!selected.add(o.id())) selected.remove(o.id());
+                // Anklicken waehlt, nochmal anklicken hebt die Auswahl wieder auf
+                if (selected.contains(o.id())) {
+                    selected.remove(o.id());
+                } else {
+                    if (!multi) selected.clear();
+                    selected.add(o.id());
+                }
+                Persist.save();
                 updateLabels();
             }).bounds(this.width / 2 - w / 2, y, w, 20).build();
             listButtons.put(b, o);

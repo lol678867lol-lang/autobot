@@ -14,9 +14,18 @@ public final class Pickup {
     private ItemEntity target;
     private int age, none, repath;
     private boolean blocked;
+    private int waitNone = 30;
+    private int radius = 14;
 
     public Pickup(Predicate<ItemStack> wanted) {
         this.wanted = wanted;
+    }
+
+    /** Kurzer Modus fuer zwischendurch: wartet weniger und sucht nur nahe Items. */
+    public Pickup quick() {
+        waitNone = 10;
+        radius = 7;
+        return this;
     }
 
     public void start() {
@@ -41,7 +50,7 @@ public final class Pickup {
             target = nearest(mc, p);
             if (target == null) {
                 if (blocked) return true;
-                return ++none >= 30; // kurz warten, Drops brauchen einen Moment
+                return ++none >= waitNone; // kurz warten, Drops brauchen einen Moment
             }
             none = 0;
             repath = 0;
@@ -60,7 +69,7 @@ public final class Pickup {
 
     private ItemEntity nearest(Minecraft mc, LocalPlayer p) {
         List<ItemEntity> list = mc.level.getEntitiesOfClass(ItemEntity.class,
-                p.getBoundingBox().inflate(14), e -> e.isAlive() && wanted.test(e.getItem()));
+                p.getBoundingBox().inflate(radius), e -> e.isAlive() && wanted.test(e.getItem()));
         ItemEntity best = null;
         double bestD = Double.MAX_VALUE;
         boolean noRoom = false;

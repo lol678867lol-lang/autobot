@@ -47,7 +47,7 @@ public class MainScreen extends Screen {
             b.setMessage(Component.literal(totemText()));
         }).bounds(this.width / 2 - 154, 34 + 5 * 24, 150, 20).build();
         this.addRenderableWidget(totemButton);
-        add(1, 5, "§cSTOP (Taste K)", () -> {
+        add(1, 5, "§cSTOP (Taste " + Keys.stop() + ")", () -> {
             TaskRunner.stopAll();
             Bot.cmd("cancel");
             Bot.msg("Alles gestoppt.");
@@ -72,12 +72,36 @@ public class MainScreen extends Screen {
         repairButton = Button.builder(Component.literal(repairText()), b -> {
             AutoRepair.enabled = !AutoRepair.enabled;
             b.setMessage(Component.literal(repairText()));
-        }).bounds(this.width / 2 - 154, 34 + 8 * 24, 308, 20).build();
+        }).bounds(this.width / 2 - 154, 34 + 8 * 24, 150, 20).build();
         this.addRenderableWidget(repairButton);
+        this.addRenderableWidget(Button.builder(Component.literal(breakText()), b -> {
+            AutoBreak.toggle();
+            b.setMessage(Component.literal(breakText()));
+        }).bounds(this.width / 2 + 4, 34 + 8 * 24, 150, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal(defText()), b -> {
+            Defense.toggle();
+            b.setMessage(Component.literal(defText()));
+        }).bounds(this.width / 2 - 154, 34 + 9 * 24, 150, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal(guardText()), b -> {
+            SchematicTask.guardAfter = !SchematicTask.guardAfter;
+            b.setMessage(Component.literal(guardText()));
+        }).bounds(this.width / 2 + 4, 34 + 9 * 24, 150, 20).build());
     }
 
     private static String repairText() {
-        return "Auto-Reparatur (XP-Flaschen): " + (AutoRepair.enabled ? "§aAN" : "§cAUS");
+        return "Auto-Reparatur: " + (AutoRepair.enabled ? "§aAN" : "§cAUS");
+    }
+
+    private static String defText() {
+        return "Verteidigung: " + (Defense.enabled ? "§aAN" : "§cAUS");
+    }
+
+    private static String guardText() {
+        return "Bau bewachen: " + (SchematicTask.guardAfter ? "§aAN" : "§cAUS");
+    }
+
+    private static String breakText() {
+        return "Auto-Brechen: " + (AutoBreak.enabled ? "§aAN" : "§cAUS");
     }
 
     private static String eatText() {
@@ -104,7 +128,18 @@ public class MainScreen extends Screen {
         g.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFFFF);
         String cur = TaskRunner.currentName();
         g.drawCenteredString(this.font, cur == null ? "Keine Aufgabe aktiv" : "Aktiv: " + cur,
-                this.width / 2, 34 + 9 * 24 + 4, 0xFFAAAAAA);
+                this.width / 2, 34 + 10 * 24 + 4, 0xFFAAAAAA);
+    }
+
+    /** Zerlegt Eintraege wie "diamond_ore deepslate_diamond_ore" in einzelne Block-Namen. */
+    private static Set<String> split(List<String> ids) {
+        Set<String> out = new java.util.LinkedHashSet<>();
+        for (String id : ids) {
+            for (String part : id.trim().split("\\s+")) {
+                if (!part.isEmpty()) out.add(part);
+            }
+        }
+        return out;
     }
 
     // ---------- Auswahl-Bildschirme ----------
@@ -122,9 +157,7 @@ public class MainScreen extends Screen {
                 new PickScreen.Option("emerald_ore deepslate_emerald_ore", "Smaragd"),
                 new PickScreen.Option("nether_quartz_ore", "Nether-Quarz"));
         return new PickScreen(this, "Autominer - Erze wählen", o, true, false, true, 64, r -> {
-            String blocks = String.join(" ", r.ids());
-            String cmd = "mine " + (r.count() > 0 ? r.count() + " " : "") + blocks;
-            return new CommandTask("Mine " + r.ids().size() + " Erz-Typ(en)", true, cmd);
+            return new MineLockTask(r.ids().size() + " Erz-Typ(en)", split(r.ids()), r.count(), true);
         });
     }
 
@@ -136,8 +169,7 @@ public class MainScreen extends Screen {
         o.add(new PickScreen.Option("crimson_stem", "crimson (Nether)"));
         o.add(new PickScreen.Option("warped_stem", "warped (Nether)"));
         return new PickScreen(this, "Autotree - Baumart wählen", o, true, false, true, 64, r -> {
-            String cmd = "mine " + (r.count() > 0 ? r.count() + " " : "") + String.join(" ", r.ids());
-            return new CommandTask("Bäume fällen", false, cmd);
+            return new MineLockTask("Bäume", split(r.ids()), r.count(), false);
         });
     }
 
@@ -163,8 +195,7 @@ public class MainScreen extends Screen {
                 else if (id.equals("#logs")) blocks.addAll(logs);
                 else blocks.add(id);
             }
-            String cmd = "mine " + (r.count() > 0 ? r.count() + " " : "") + String.join(" ", blocks);
-            return new CommandTask("Blockfarm (" + blocks.size() + " Block-Typen)", false, cmd);
+            return new MineLockTask(blocks.size() + " Block-Typen", split(blocks), r.count(), false);
         });
     }
 

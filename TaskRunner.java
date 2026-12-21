@@ -94,7 +94,7 @@ public final class TaskRunner {
         }
         paused = !paused;
         Bot.cmd(paused ? "pause" : "resume");
-        Bot.msg(paused ? "§ePausiert (Taste erneut = weiter)" : "§aWeiter geht's.");
+        Bot.msg(paused ? "§ePausiert (Taste " + Keys.pause() + " erneut = weiter)" : "§aWeiter geht's.");
     }
 
     public static boolean isPaused() { return paused; }
@@ -107,6 +107,8 @@ public final class TaskRunner {
     }
 
     public static boolean isRunning() { return current != null; }
+
+    public static String currentDetail() { return current == null ? null : current.detail(); }
 
     public static String currentName() { return current == null ? null : current.name(); }
 

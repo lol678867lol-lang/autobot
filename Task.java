@@ -10,4 +10,7 @@ public interface Task {
     boolean done();
 
     void stop();
+
+    /** Was gerade genau passiert (fuer die Statusleiste), oder null. */
+    default String detail() { return null; }
 }

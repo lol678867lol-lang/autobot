@@ -27,12 +27,13 @@ public final class Safety {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null) return;
 
-        // Auto-Totem: immer aktiv (wenn eingeschaltet), solange kein Inventar/Kiste offen ist
-        if (autoTotem && !AutoRepair.active() && mc.screen == null && p.containerMenu == p.inventoryMenu) {
+        // Auto-Totem: immer aktiv (wenn eingeschaltet). Jeden Tick pruefen, damit nach einem Totem-Einsatz
+        // sofort der naechste in die Zweithand kommt. Auch bei offenem Inventar, solange nichts am Cursor haengt.
+        if (autoTotem && !AutoRepair.active() && p.containerMenu == p.inventoryMenu && p.containerMenu.getCarried().isEmpty()) {
             if (totemCooldown > 0) {
                 totemCooldown--;
             } else if (!p.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
-                totemCooldown = tryEquipTotem(mc, p) ? 10 : 40;
+                totemCooldown = tryEquipTotem(mc, p) ? 2 : 10;
             }
         }
 

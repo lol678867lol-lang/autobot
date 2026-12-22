@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.Block;
  * Der Weg aendert sich dazwischen nie.
  */
 public class MineLockTask implements Task {
-    private enum S { SEARCH, MINE, MANUAL, PICKUP }
+    private enum S { SEARCH, APPROACH, MINE, MANUAL, PICKUP }
 
     private final String label;
     private final Set<String> ids;       // Block-Namen ohne "minecraft:", z.B. "diamond_ore"
@@ -32,6 +32,7 @@ public class MineLockTask implements Task {
     private Block targetBlock;
     private int age, stateAge, retries, mined;
     private boolean noneMsg, failed, finished, inRange;
+    private int[] heading = {1, 0};
     private final Set<BlockPos> triedManual = new HashSet<>();
 
     public MineLockTask(String label, Set<String> ids, int count, boolean needsPickaxe) {
@@ -49,6 +50,7 @@ public class MineLockTask implements Task {
     public void start() {
         Bot.configure();
         scan.reset();
+        if (Minecraft.getInstance().player != null) heading = Bot.heading(Minecraft.getInstance().player);
         skipped.clear();
         triedManual.clear();
         age = 0;
@@ -82,6 +84,7 @@ public class MineLockTask implements Task {
 
         switch (state) {
             case SEARCH -> search(mc, p);
+            case APPROACH -> approach(mc, p);
             case MINE -> mine(mc);
             case MANUAL -> manual(mc, p);
             case PICKUP -> {
@@ -113,15 +116,29 @@ public class MineLockTask implements Task {
             retries = 0;
             noneMsg = false;
             Bot.cmd("cancel");
-            Bot.baritone().getBuilderProcess().clearArea(best, best);
-            enter(S.MINE);
+            // Erst festen Weg zum Ziel gehen (ein Ziel, kein Umplanen), erst dort abbauen
+            Bot.baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(best, 2));
+            enter(S.APPROACH);
             return;
         }
         if (!noneMsg) {
             Bot.msg("Nichts Passendes in Reichweite - erkunde weiter...");
             noneMsg = true;
         }
-        if (!Bot.busy()) Bot.cmd("explore");
+        if (!Bot.busy()) Bot.walkStraight(p, heading); // immer in dieselbe Richtung weitersuchen
+    }
+
+    private void approach(Minecraft mc, LocalPlayer p) {
+        if (!mc.level.getBlockState(target).is(targetBlock)) {
+            enter(S.SEARCH);
+            return;
+        }
+        boolean near = p.getEyePosition().distanceTo(Vec3.atCenterOf(target)) <= 4.5;
+        if (near || (stateAge > 60 && !Bot.busy()) || stateAge > 1500) {
+            Bot.cmd("cancel");
+            Bot.baritone().getBuilderProcess().clearArea(target, target);
+            enter(S.MINE);
+        }
     }
 
     private void mine(Minecraft mc) {

@@ -136,7 +136,10 @@ public class SchematicTask implements Task {
             return;
         }
         toolQueue.clear();
-        if (gatherTools) toolQueue.addAll(Rules.toolOrder());
+        if (gatherTools) {
+            toolQueue.addAll(Rules.toolOrder());
+            prioritizeDirectTools(Minecraft.getInstance().player);
+        }
         if (gatherTools) {
             state = S.TOOLS;
             Bot.msg("Zuerst Werkzeuge besorgen (Holz, Stein, Eisen, Diamant), danach geht es weiter.");
@@ -147,7 +150,7 @@ public class SchematicTask implements Task {
 
     /** Nach den Werkzeugen: mit Lager erst Material holen/besorgen, sonst direkt bauen. */
     private void afterTools() {
-        if (farmOnly || (useStore() && schem != null && cells > 0)) {
+        if (farmOnly || (gatherMats && schem != null && cells > 0)) {
             enterSupply(Minecraft.getInstance(), Minecraft.getInstance().player);
         } else {
             startBuild();
@@ -453,6 +456,29 @@ public class SchematicTask implements Task {
                 nudge(p);
             }
         }
+    }
+
+    /** Hat man schon Eisen/Diamanten im Inventar, werden diese Werkzeuge zuerst und direkt gecraftet. */
+    private void prioritizeDirectTools(LocalPlayer p) {
+        if (p == null) return;
+        Map<String, Integer> left = new HashMap<>();
+        left.put("diamond_", Inv.count(p, Items.DIAMOND));
+        left.put("iron_", Inv.count(p, Items.IRON_INGOT));
+        String[][] kinds = {{"pickaxe", "3"}, {"sword", "2"}, {"axe", "3"}, {"shovel", "1"}};
+        List<String> first = new ArrayList<>();
+        for (String tier : new String[] {"diamond_", "iron_"}) {
+            for (String[] k : kinds) {
+                String path = tier + k[0];
+                int cost = Integer.parseInt(k[1]);
+                if (hasTier(p, path) || left.get(tier) < cost) continue;
+                left.merge(tier, -cost, Integer::sum);
+                first.add(path);
+            }
+        }
+        if (first.isEmpty()) return;
+        toolQueue.removeAll(first);
+        toolQueue.addAll(0, first);
+        Bot.msg("Eisen/Diamanten im Inventar - baue direkt: " + String.join(", ", first));
     }
 
     private void nudge(LocalPlayer p) {

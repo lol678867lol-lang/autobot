@@ -15,11 +15,13 @@ public final class TaskRunner {
     private TaskRunner() {}
 
     public static void run(Task t) {
+        if (!Master.enabled) { Bot.msg("§cHauptschalter ist AUS - erst /alles an oder im Menü einschalten."); return; }
         stopAll();
         begin(t);
     }
 
     public static void enqueue(Task t) {
+        if (!Master.enabled) { Bot.msg("§cHauptschalter ist AUS - erst /alles an oder im Menü einschalten."); return; }
         QUEUE.add(t);
         Bot.msg("In Warteschlange: " + t.name());
         if (current == null) next();

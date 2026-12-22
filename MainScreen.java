@@ -42,8 +42,10 @@ public class MainScreen extends Screen {
         add(1, 3, "Structurefinder", () -> minecraft.setScreen(structureScreen()));
         add(0, 4, "Spawner sammeln", () -> minecraft.setScreen(spawnerScreen()));
         add(1, 4, "Warteschlange", () -> minecraft.setScreen(new QueueScreen(this)));
+        this.addRenderableWidget(Button.builder(Component.literal("Schematic-Browser (suchen, Vorschau, laden)"), b -> minecraft.setScreen(new DlScreen(this)))
+                .bounds(this.width / 2 - 154, 34 + 12 * 24, 308, 20).build());
         totemButton = Button.builder(Component.literal(totemText()), b -> {
-            Safety.autoTotem = !Safety.autoTotem;
+            Safety.autoTotem = !Safety.autoTotem; Persist.save();
             b.setMessage(Component.literal(totemText()));
         }).bounds(this.width / 2 - 154, 34 + 5 * 24, 150, 20).build();
         this.addRenderableWidget(totemButton);
@@ -70,22 +72,30 @@ public class MainScreen extends Screen {
         }).bounds(this.width / 2 + 4, 34 + 7 * 24, 150, 20).build();
         this.addRenderableWidget(statusButton);
         repairButton = Button.builder(Component.literal(repairText()), b -> {
-            AutoRepair.enabled = !AutoRepair.enabled;
+            AutoRepair.enabled = !AutoRepair.enabled; Persist.save();
             b.setMessage(Component.literal(repairText()));
         }).bounds(this.width / 2 - 154, 34 + 8 * 24, 150, 20).build();
         this.addRenderableWidget(repairButton);
         this.addRenderableWidget(Button.builder(Component.literal(breakText()), b -> {
-            AutoBreak.toggle();
+            AutoBreak.toggle(); Persist.save();
             b.setMessage(Component.literal(breakText()));
         }).bounds(this.width / 2 + 4, 34 + 8 * 24, 150, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal(defText()), b -> {
-            Defense.toggle();
+            Defense.toggle(); Persist.save();
             b.setMessage(Component.literal(defText()));
         }).bounds(this.width / 2 - 154, 34 + 9 * 24, 150, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal(masterText()), b -> {
+            Master.toggle();
+            b.setMessage(Component.literal(masterText()));
+        }).bounds(this.width / 2 - 154, 34 + 10 * 24, 308, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal(guardText()), b -> {
-            SchematicTask.guardAfter = !SchematicTask.guardAfter;
+            SchematicTask.guardAfter = !SchematicTask.guardAfter; Persist.save();
             b.setMessage(Component.literal(guardText()));
         }).bounds(this.width / 2 + 4, 34 + 9 * 24, 150, 20).build());
+    }
+
+    private static String masterText() {
+        return "HAUPTSCHALTER (alles): " + (Master.enabled ? "§aAN" : "§cAUS") + "  /alles an|aus";
     }
 
     private static String repairText() {
@@ -128,7 +138,7 @@ public class MainScreen extends Screen {
         g.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFFFF);
         String cur = TaskRunner.currentName();
         g.drawCenteredString(this.font, cur == null ? "Keine Aufgabe aktiv" : "Aktiv: " + cur,
-                this.width / 2, 34 + 10 * 24 + 4, 0xFFAAAAAA);
+                this.width / 2, 34 + 13 * 24 + 4, 0xFFAAAAAA);
     }
 
     /** Zerlegt Eintraege wie "diamond_ore deepslate_diamond_ore" in einzelne Block-Namen. */

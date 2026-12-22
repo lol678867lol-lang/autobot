@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * baut sie es ab und sammelt es auf. Neu starten = neu suchen.
  */
 public class FinderTask implements Task {
-    private enum S { SEARCH, GOTO, MINE, PICKUP, DONE }
+    private enum S { SEARCH, GOTO, APPROACH, MINE, PICKUP, DONE }
 
     private final String label;
     private final AreaScan scan;
@@ -29,6 +29,7 @@ public class FinderTask implements Task {
     private BlockPos lock;
     private Block lockBlock;
     private int age, stateAge, retries;
+    private int[] heading = {1, 0};
 
     public FinderTask(String label, ToIntFunction<BlockState> weigher, int threshold, boolean mine) {
         this.label = label;
@@ -47,7 +48,11 @@ public class FinderTask implements Task {
         scan.reset();
         enter(S.SEARCH);
         Bot.configure();
-        Bot.cmd("explore");
+        var pl = Minecraft.getInstance().player;
+        if (pl != null) {
+            heading = Bot.heading(pl);
+            Bot.walkStraight(pl, heading);
+        }
     }
 
     private void enter(S s) {
@@ -74,7 +79,7 @@ public class FinderTask implements Task {
                     Bot.msg("§aGefunden: " + label + " bei " + Marks.fmt(lock) + " - gehe hin.");
                     startApproach();
                 } else if (age > 60 && !Bot.busy()) {
-                    Bot.cmd("explore"); // Erkunden neu anstossen, falls Baritone fertig war
+                    Bot.walkStraight(p, heading); // weiter in dieselbe Richtung
                 }
             }
             case GOTO -> {
@@ -84,6 +89,15 @@ public class FinderTask implements Task {
                     enter(S.DONE);
                 } else if (stateAge > 100 && !Bot.busy()) {
                     retry();
+                }
+            }
+            case APPROACH -> {
+                
+                boolean near = p.getEyePosition().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(lock)) <= 4.5;
+                if (near || (stateAge > 60 && !Bot.busy()) || stateAge > 1500) {
+                    Bot.cmd("cancel");
+                    Bot.baritone().getBuilderProcess().clearArea(lock, lock);
+                    enter(S.MINE);
                 }
             }
             case MINE -> {
@@ -134,8 +148,8 @@ public class FinderTask implements Task {
                 BaritoneAPI.getSettings().preferSilkTouch.value = true;
                 SpawnerTask.equipSilk(mc, mc.player);
             }
-            Bot.baritone().getBuilderProcess().clearArea(lock, lock);
-            enter(S.MINE);
+            Bot.baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(lock, 2));
+            enter(S.APPROACH);
         } else {
             Bot.baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(lock, 3));
             enter(S.GOTO);

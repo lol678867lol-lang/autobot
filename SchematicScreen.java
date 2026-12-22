@@ -22,7 +22,7 @@ public class SchematicScreen extends Screen {
     private int page, pages = 1, perPage, stepIdx;
     private Button stepButton, originButton;
     private static boolean autoOrigin = true;
-    private static boolean gatherMats = true, gatherTools = true;
+    static boolean gatherMats = true, gatherTools = true;
     private static int litIdx;
 
     public SchematicScreen(Screen parent) {
@@ -60,11 +60,11 @@ public class SchematicScreen extends Screen {
         this.addRenderableWidget(stepButton);
 
         this.addRenderableWidget(Button.builder(Component.literal(matText()), b -> {
-            gatherMats = !gatherMats;
+            gatherMats = !gatherMats; Persist.save();
             b.setMessage(Component.literal(matText()));
         }).bounds(cx - 138, y + 46, 136, 18).build());
         this.addRenderableWidget(Button.builder(Component.literal(toolText()), b -> {
-            gatherTools = !gatherTools;
+            gatherTools = !gatherTools; Persist.save();
             b.setMessage(Component.literal(toolText()));
         }).bounds(cx + 2, y + 46, 136, 18).build());
         this.addRenderableWidget(Button.builder(Component.literal("Basis & Material-Lager ..."), b -> this.minecraft.setScreen(new BaseScreen(this)))
@@ -197,8 +197,17 @@ public class SchematicScreen extends Screen {
 
     /** Baut die in Litematica geladene Schematic (Platzierung 1) - umgeht Dateiformat-Probleme komplett. */
     private void goLitematica(boolean queue) {
-        Task t = new SchematicTask("Litematica-Platzierung " + (litIdx + 1), null, this.minecraft.player.blockPosition(), false, false)
-                .litematicaIndex(litIdx);
+        var pl = LitematicaLink.placement(litIdx);
+        Task t;
+        if (pl != null) {
+            Bot.msg("Litematica-Platzierung gefunden: " + pl.file().getName() + " bei " + Marks.fmt(pl.origin())
+                    + " - mit Materialplanung (Werkzeuge/Material selbst besorgen laut Schaltern).");
+            t = new SchematicTask(pl.file().getName(), pl.file(), pl.origin(), gatherMats, gatherTools);
+        } else {
+            Bot.msg("§eDatei/Ursprung der Platzierung nicht lesbar (oder gedreht/gespiegelt) - baue ohne Materialplanung.");
+            t = new SchematicTask("Litematica-Platzierung " + (litIdx + 1), null, this.minecraft.player.blockPosition(), false, false)
+                    .litematicaIndex(litIdx);
+        }
         if (queue) TaskRunner.enqueue(t); else TaskRunner.run(t);
         this.minecraft.setScreen(null);
     }

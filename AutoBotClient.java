@@ -32,6 +32,20 @@ public class AutoBotClient implements ClientModInitializer {
                 new KeyMapping("key.autobot.pause", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_P, category));
 
         de.autobot.ui.Persist.load();
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+                dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("alles")
+                        .then(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("aus").executes(c -> {
+                            Master.set(false);
+                            return 1;
+                        }))
+                        .then(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("an").executes(c -> {
+                            Master.set(true);
+                            return 1;
+                        }))
+                        .executes(c -> {
+                            Master.toggle();
+                            return 1;
+                        })));
         ClientTickEvents.END_CLIENT_TICK.register(AutoBotClient::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> TaskRunner.reset());
     }
@@ -53,8 +67,9 @@ public class AutoBotClient implements ClientModInitializer {
         while (PAUSE.consumeClick()) {
             if (mc.player != null && mc.screen == null) TaskRunner.togglePause();
         }
-        if (mc.player != null && mc.level != null) {
+        if (mc.player != null && mc.level != null && Master.enabled) {
             // Jedes Teil einzeln absichern: ein Fehler darf das Spiel nie abstuerzen lassen
+            try { if (TaskRunner.isRunning()) Bot.adaptSpeed(); } catch (Throwable t) { error("Tempo", t); }
             try { TaskRunner.tick(); } catch (Throwable t) { error("Aufgabe", t); }
             try { Safety.tick(mc); } catch (Throwable t) { error("Sicherheit", t); }
             try { AutoRepair.tick(mc); } catch (Throwable t) { error("Auto-Reparatur", t); }

@@ -1,6 +1,12 @@
 package de.autobot.ui;
 
+import de.autobot.AutoBreak;
+import de.autobot.AutoRepair;
+import de.autobot.Defense;
 import de.autobot.Marks;
+import de.autobot.Master;
+import de.autobot.SchematicTask;
+import de.autobot.Safety;
 import de.autobot.ServerCmds;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -61,6 +67,14 @@ public final class Persist {
             Marks.portal = parse(pr.getProperty("portal"));
             ServerCmds.homeSet = "true".equals(pr.getProperty("homeSet"));
             ServerCmds.useRtp = !"false".equals(pr.getProperty("useRtp"));
+            if (pr.getProperty("autoTotem") != null) Safety.autoTotem = "true".equals(pr.getProperty("autoTotem"));
+            if (pr.getProperty("autoRepair") != null) AutoRepair.enabled = "true".equals(pr.getProperty("autoRepair"));
+            if (pr.getProperty("defense") != null) Defense.enabled = "true".equals(pr.getProperty("defense"));
+            if (pr.getProperty("autoBreak") != null) AutoBreak.enabled = "true".equals(pr.getProperty("autoBreak"));
+            if (pr.getProperty("guard") != null) SchematicTask.guardAfter = "true".equals(pr.getProperty("guard"));
+            if (pr.getProperty("gatherMats") != null) SchematicScreen.gatherMats = "true".equals(pr.getProperty("gatherMats"));
+            if (pr.getProperty("gatherTools") != null) SchematicScreen.gatherTools = "true".equals(pr.getProperty("gatherTools"));
+            Master.enabled = !"false".equals(pr.getProperty("master"));
             String r = pr.getProperty("baseRadius");
             if (r != null) Marks.baseRadius = Integer.parseInt(r.trim());
         } catch (Exception ignored) {
@@ -82,6 +96,14 @@ public final class Persist {
         pr.setProperty("base", pos(Marks.base));
         pr.setProperty("portal", pos(Marks.portal));
         pr.setProperty("baseRadius", String.valueOf(Marks.baseRadius));
+        pr.setProperty("autoTotem", String.valueOf(Safety.autoTotem));
+        pr.setProperty("autoRepair", String.valueOf(AutoRepair.enabled));
+        pr.setProperty("defense", String.valueOf(Defense.enabled));
+        pr.setProperty("autoBreak", String.valueOf(AutoBreak.enabled));
+        pr.setProperty("guard", String.valueOf(SchematicTask.guardAfter));
+        pr.setProperty("gatherMats", String.valueOf(SchematicScreen.gatherMats));
+        pr.setProperty("gatherTools", String.valueOf(SchematicScreen.gatherTools));
+        pr.setProperty("master", String.valueOf(Master.enabled));
         pr.setProperty("homeSet", String.valueOf(ServerCmds.homeSet));
         pr.setProperty("useRtp", String.valueOf(ServerCmds.useRtp));
         try {

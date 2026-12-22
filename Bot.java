@@ -47,7 +47,72 @@ public final class Bot {
         s.allowWaterBucketFall.value = true;
         s.followRadius.value = 1;        // bei Mobkill direkt an den Mob heranlaufen
         s.mineGoalUpdateInterval.value = 40;      // Ziel seltener neu waehlen -> nicht staendig zwischen Bloecken wechseln
+        try {
+            var pl = Minecraft.getInstance().player;
+            double range = 4.5;
+            if (pl != null) {
+                Object o = pl.getClass().getMethod("blockInteractionRange").invoke(pl);
+                if (o instanceof Number n) range = n.doubleValue();
+            }
+            s.blockReachDistance.value = (float) Math.max(2.5, Math.min(4.5, range - 0.4)); // nie ausserhalb der echten Reichweite abbauen/setzen
+        } catch (Throwable t) {
+            s.blockReachDistance.value = 4.0f;
+        }
+        lastRate = tickRate();
+        applySpeed();
+        s.backtrackCostFavoringCoefficient.value = 1.0; // nicht auf alte Wege zurueckspringen
         s.cancelOnGoalInvalidation.value = false; // einmal gewaehlten Weg zu Ende gehen
+    }
+
+    /** Feste Suchrichtung (Himmelsrichtung, in die man schaut) - der Bot laeuft dann geradeaus statt wild zu erkunden. */
+    public static int[] heading(LocalPlayer p) {
+        var d = p.getDirection();
+        return new int[] {d.getStepX(), d.getStepZ()};
+    }
+
+    public static void walkStraight(LocalPlayer p, int[] h) {
+        baritone().getCustomGoalProcess().setGoalAndPath(
+                new baritone.api.pathing.goals.GoalXZ(p.getBlockX() + h[0] * 300, p.getBlockZ() + h[1] * 300));
+    }
+
+    private static float lastRate = 20f;
+
+    /** Aktuelle Tick-Geschwindigkeit der Welt (20 = normal, /tick rate 100 = 5x so schnell). */
+    public static float tickRate() {
+        try {
+            var lvl = Minecraft.getInstance().level;
+            if (lvl != null) {
+                Object mgr = lvl.getClass().getMethod("tickRateManager").invoke(lvl);
+                Object r = mgr.getClass().getMethod("tickrate").invoke(mgr);
+                if (r instanceof Number n && n.floatValue() >= 1f) return n.floatValue();
+            }
+        } catch (Throwable ignored) {
+            // alte/andere Version: normal annehmen
+        }
+        return 20f;
+    }
+
+    /** Wie viel schneller als normal die Welt laeuft (mindestens 1). */
+    public static float speed() { return Math.max(1f, tickRate() / 20f); }
+
+    /** Bei geaendertem Tickrate die Baritone-Planung anpassen (der Bot selbst laeuft dank Client-Ticks automatisch schneller). */
+    public static void adaptSpeed() {
+        float r = tickRate();
+        if (Math.abs(r - lastRate) < 0.5f) return;
+        lastRate = r;
+        applySpeed();
+        if (r > 20.5f) msg("Welt läuft mit " + Math.round(r) + " Ticks/s (" + String.format("%.1f", r / 20f) + "x) - ich arbeite entsprechend schneller.");
+        else if (r < 19.5f) msg("Welt läuft mit " + Math.round(r) + " Ticks/s - ich arbeite langsamer mit.");
+    }
+
+    private static void applySpeed() {
+        Settings s = BaritoneAPI.getSettings();
+        float f = speed();
+        // pro Tick bleibt weniger Zeit zum Planen: weiter voraus planen, Pfade fruehzeitig kuerzen
+        s.planningTickLookahead.value = Math.min(1500, Math.round(150 * f));
+        s.pathCutoffMinimumLength.value = Math.min(300, Math.round(30 * f));
+        s.primaryTimeoutMS.value = 500L;
+        s.planAheadPrimaryTimeoutMS.value = Math.min(4000L, Math.round(4000 * Math.min(1f, f / 4f) + 1500));
     }
 
     public static boolean busy() {
